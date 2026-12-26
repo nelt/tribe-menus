@@ -201,6 +201,7 @@ Configuration produite par `provision.sh` (ADR 0006 ; plan `recette`, étape 12,
 - **HSTS** sur les deux noms d'hôte, une journée pour commencer (à allonger après quelques semaines sans incident) ; en-tête `Server` retiré.
 - **Recette** : `X-Robots-Tag: noindex, nofollow` sur tout le nom d'hôte, `robots.txt` qui interdit tout.
 - **Page d'attente** en 503, avec `Retry-After`, quand le socket ne répond pas (aucune version, mise en attente) ou qu'aucun site n'est installé.
+- **Relance automatique** : l'unité du paquet ne relance pas Caddy après un arrêt imprévu ; `/etc/systemd/system/caddy.service.d/50-tribe-menus.conf` le fait au bout de cinq secondes (`Restart=on-failure`), sauf après un démarrage refusé (code de retour 1), qu'une relance ne résoudrait pas. Aucun e-mail n'annonce ces relances : elles se lisent dans le journal de `caddy.service`.
 - **Journaux d'accès** dans le journal de `caddy.service` : heure, adresse IP, URL, ce que l'e-mail d'alerte promet (ADR 0023, point 6), sans les en-têtes `Cookie`, `Authorization` ni `Set-Cookie`.
 
 ## Déployer
@@ -287,7 +288,7 @@ sudo tribe-menus-check report    # l'heure écoulée, par environnement
 sudo tribe-menus-check drill     # alerte de panne de la recette, essai de l'alerte du disque
 ```
 
-- Sans argument : SSH effectif (`sshd -T`), `sudo` sans règle `NOPASSWD`, règles du pare-feu et limite de connexions par adresse, ports à l'écoute hors boucle locale (TCP 22, 80 et 443 seulement ; un port UDP à l'écoute est signalé, le pare-feu le refuse), unités actives et minuteurs, aucune unité en échec, `/healthz` de chaque environnement, droits des répertoires de données, des bases et des credentials, credentials déchiffrables, lien du site, note de `systemd-analyze security` (2,0 au plus), configuration de Caddy, simulation d'`unattended-upgrades`, synchronisation de l'heure, journal persistant, e-mail d'essai.
+- Sans argument : SSH effectif (`sshd -T`), `sudo` sans règle `NOPASSWD`, règles du pare-feu et limite de connexions par adresse, ports à l'écoute hors boucle locale (TCP 22, 80 et 443 seulement ; un port UDP à l'écoute est signalé, le pare-feu le refuse), unités actives et minuteurs, aucune unité en échec, `/healthz` de chaque environnement, droits des répertoires de données, des bases et des credentials, credentials déchiffrables, lien du site, note de `systemd-analyze security` (2,0 au plus), configuration de Caddy et sa relance automatique, simulation d'`unattended-upgrades`, synchronisation de l'heure, journal persistant, e-mail d'essai.
 - `report` : sur l'heure écoulée, par environnement, les envois en échec par étape et code SMTP (un envoi réussi n'écrit rien), le contrôle SMTP au démarrage, les alertes, les erreurs et les avertissements par message (dont « client IP unknown », plan `production`, étape 6), les démarrages par version ; pour le serveur, les envois de `msmtp` par code de retour (sans les adresses, que `msmtp` écrit aussi), et les relais, déploiements et mises en attente.
 - `drill` : coupe le redémarrage automatique de la recette le temps de l'exercice (fichier dans `/run`), tue son service pour que `OnFailure=` envoie l'alerte de panne, remet tout en route, puis envoie l'essai de l'alerte du disque. Deux e-mails sont attendus.
 
