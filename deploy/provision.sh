@@ -675,9 +675,24 @@ configure_caddy() {
 	render_caddyfile "$@" | put 0644 root:root /etc/caddy/Caddyfile
 	runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null ||
 		die "caddy refuses /etc/caddy/Caddyfile"
+	local caddyfile_changed=$changed
+	# The unit of the package restarts nothing: Caddy comes back on its own after an
+	# unexpected stop. Exit status 1 is a start refused, which a restart would not solve.
+	# Read by daemon-reload, without restarting Caddy.
+	install -d -m 0755 /etc/systemd/system/caddy.service.d
+	put 0644 root:root /etc/systemd/system/caddy.service.d/50-tribe-menus.conf <<'EOF'
+# Produced by provision.sh: do not edit (deploy/README.md).
+[Service]
+Restart=on-failure
+RestartSec=5s
+RestartPreventExitStatus=1
+EOF
+	if ((changed)); then
+		systemctl daemon-reload
+	fi
 	systemctl enable --quiet caddy
 	# With admin off, caddy reload has no API to talk to: restart.
-	if ((changed)) || ! systemctl is-active --quiet caddy; then
+	if ((caddyfile_changed)) || ! systemctl is-active --quiet caddy; then
 		systemctl restart caddy
 	fi
 }
