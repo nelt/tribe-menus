@@ -243,6 +243,7 @@ check_service() {
 		fi
 	done < <(environments)
 	check "Caddy configuration valid" runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+	check "Caddy restarted after a failure" test "$(systemctl show caddy.service -p Restart --value)" = on-failure
 	check "unattended-upgrades dry run" unattended-upgrade --dry-run
 	check "clock synchronised" test "$(timedatectl show --property NTPSynchronized --value)" == yes
 	check "persistent journal" test -d "/var/log/journal/$(cat /etc/machine-id)"
